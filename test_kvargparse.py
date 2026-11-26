@@ -13,14 +13,14 @@ def testparser():
 
 def test_generate_args(testparser):
     with pytest.raises(kvargparse.HelpScreenInvoked):
-        for _ in testparser._generate_args(['./test.py', '--help']):
+        for _ in testparser._generate_args(['--help']):
             pass
 
-    test_input = ['./test.py']
+    test_input = []
     result = [x for x in testparser._generate_args(test_input)]
     assert result == []
 
-    test_input = ['./test.py', 'a=x', 'b=y', 'meow=nya', 'weight=12']
+    test_input = ['a=x', 'b=y', 'meow=nya', 'weight=12']
     result = {k: v for (k, v) in testparser._generate_args(test_input)}
     assert result == {'a': 'x', 'b': 'y', 'meow': 'nya', 'weight': 12}
 
@@ -30,14 +30,14 @@ def test_basicargs(testparser):
 
     results1 = defaults
     results1['a'] = '1'
-    assert testparser.parse_args(['./test.py', 'a=1']) == results1
+    assert testparser.parse_args(['a=1']) == results1
 
 def test_help(testparser):
     with pytest.raises(kvargparse.HelpScreenInvoked):
-        testparser.parse_args(['./test.py', '--help'])
+        testparser.parse_args(['--help'])
 
     with pytest.raises(kvargparse.HelpScreenInvoked):
-        testparser.parse_args(['./test.py', 'a=1', '--help'])
+        testparser.parse_args(['a=1', '--help'])
 
     with pytest.raises(kvargparse.HelpScreenInvoked):
-        testparser.parse_args(['./test.py', '--help', 'meow=Miau!'])
+        testparser.parse_args(['--help', 'meow=Miau!'])

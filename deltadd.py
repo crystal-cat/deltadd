@@ -46,7 +46,7 @@ if __name__ == '__main__':
         help='skip N bs sized input blocks')
 
     try:
-        args = parser.parse_args(sys.argv)
+        args = parser.parse_args(sys.argv[1:])
     except HelpScreenInvoked as e:
         print(e.help_text)
         sys.exit(0)

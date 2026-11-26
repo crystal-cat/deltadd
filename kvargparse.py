@@ -1,3 +1,4 @@
+import sys
 from typing import Generator, Optional
 
 
@@ -45,8 +46,9 @@ class KeyValueArgParser:
     Key / value argument parser
     Parses "key1=val1 key2=val2" style arguments
     """
-    def __init__(self, description=None):
+    def __init__(self, prog=None, description=None):
         self.argbank = dict()
+        self.prog = prog or sys.argv[0]
         self.description = description or ''
 
     def add_argument(
@@ -62,8 +64,8 @@ class KeyValueArgParser:
         for argname in argnames:
             self.argbank[argname] = arg
 
-    def help(self, program_name: str) -> str:
-        h = f'Usage: {program_name} [options]\n'
+    def help(self) -> str:
+        h = f'Usage: {self.prog} [options]\n'
         h += self.description + '\n\n'
         namecols = []
         argcols = []
@@ -86,10 +88,10 @@ class KeyValueArgParser:
 
         return h + '\n'
 
-    def _generate_args(self, argv: list[str]) -> Generator[(str, object)]:
-        for arg in argv[1:]:
+    def _generate_args(self, args: list[str]) -> Generator[(str, object)]:
+        for arg in args:
             if arg == '--help':
-                raise HelpScreenInvoked(help_text=self.help(argv[0]))
+                raise HelpScreenInvoked(help_text=self.help())
 
             parts = arg.split('=')
             if len(parts) != 2:
@@ -104,7 +106,7 @@ class KeyValueArgParser:
             except KeyError:
                 raise UnrecognizedArgument(arg_name)
 
-    def parse_args(self, argv: list[str]) -> dict[str, object]:
-        args = {key: arg.default for (key, arg) in self.argbank.items()}
-        args.update({key: val for (key, val) in self._generate_args(argv)})
-        return args
+    def parse_args(self, args: list[str]) -> dict[str, object]:
+        argdict = {key: arg.default for (key, arg) in self.argbank.items()}
+        argdict.update({key: val for (key, val) in self._generate_args(args)})
+        return argdict
