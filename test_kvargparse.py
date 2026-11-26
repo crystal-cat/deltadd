@@ -32,6 +32,31 @@ def test_basicargs(testparser):
     results1['a'] = '1'
     assert testparser.parse_args(['a=1']) == results1
 
+    results2 = defaults
+    results2['a'] = '2'
+    results2['b'] = 'foo'
+    results2['weight'] = 666
+    assert testparser.parse_args(['a=2', 'b=foo', 'weight=666']) == results2
+
+def test_failures(testparser):
+    with pytest.raises(kvargparse.InvalidArgumentException):
+        testparser.parse_args(['unknown=3'])
+
+    with pytest.raises(kvargparse.ArgumentTypeMismatch):
+        testparser.parse_args(['weight=heavy'])
+
+    with pytest.raises(kvargparse.MalformedArgument):
+        testparser.parse_args(['--unknown-option'])
+
+    with pytest.raises(kvargparse.MalformedArgument):
+        testparser.parse_args(['meow'])
+
+    with pytest.raises(kvargparse.MalformedArgument):
+        testparser.parse_args(['--unknown-option'])
+
+    with pytest.raises(kvargparse.MalformedArgument):
+        testparser.parse_args(['meow='])
+
 def test_help(testparser):
     with pytest.raises(kvargparse.HelpScreenInvoked):
         testparser.parse_args(['--help'])

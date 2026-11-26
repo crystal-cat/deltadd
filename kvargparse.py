@@ -14,7 +14,14 @@ class InvalidArgumentException(Exception):
 
 class MalformedArgument(InvalidArgumentException):
     def __init__(self, arg: str):
-        super().__init__(f'Malformed argument: {arg}')
+        super().__init__(f'Could not parse argument: {arg}')
+
+
+class ArgumentTypeMismatch(InvalidArgumentException):
+    def __init__(self, arg_name: str, arg_type: type, arg_value):
+        typestr = f"'{arg_type.__name__}'"
+        msg = f"Argument {arg_name}: expected type {typestr}, got '{arg_value}'"
+        super().__init__(msg)
 
 
 class UnrecognizedArgument(InvalidArgumentException):
@@ -98,6 +105,8 @@ class KeyValueArgParser:
                 raise MalformedArgument(arg)
 
             [arg_name, arg_val] = parts
+            if arg_name == '' or arg_val == '':
+                raise MalformedArgument(arg)
 
             try:
                 arg_match = self.argbank[arg_name]
@@ -105,6 +114,8 @@ class KeyValueArgParser:
 
             except KeyError:
                 raise UnrecognizedArgument(arg_name)
+            except ValueError:
+                raise ArgumentTypeMismatch(arg_name, arg_match.type, arg_val)
 
     def parse_args(self, args: list[str]) -> dict[str, object]:
         argdict = {key: arg.default for (key, arg) in self.argbank.items()}
