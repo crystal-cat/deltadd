@@ -112,7 +112,7 @@ class KeyValueArgParser:
 
             try:
                 arg_match = self.argbank[arg_name]
-                yield (arg_name, arg_match.type(arg_val))
+                yield (arg_match.dest, arg_match.type(arg_val))
 
             except KeyError:
                 raise UnrecognizedArgument(arg_name)
@@ -120,6 +120,6 @@ class KeyValueArgParser:
                 raise ArgumentTypeMismatch(arg_name, arg_match.type, arg_val)
 
     def parse_args(self, args: list[str]) -> dict[str, object]:
-        argdict = {key: arg.default for (key, arg) in self.argbank.items()}
+        argdict = {a.dest: a.default for (_, a) in self.argbank.items()}
         argdict.update({key: val for (key, val) in self._generate_args(args)})
         return argdict

@@ -61,6 +61,13 @@ def test_failures(testparser):
         testparser.parse_args(['meow='])
 
 
+def test_aliases():
+    parser = kvargparse.KeyValueArgParser()
+    parser.add_argument('fs', 'filesystem')
+    assert parser.parse_args(['fs=btrfs']) == {'fs': 'btrfs'}
+    assert parser.parse_args(['filesystem=ext4']) == {'fs': 'ext4'}
+
+
 def test_help(testparser):
     with pytest.raises(kvargparse.HelpScreenInvoked):
         testparser.parse_args(['--help'])
