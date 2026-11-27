@@ -20,7 +20,8 @@ class MalformedArgument(InvalidArgumentException):
 class ArgumentTypeMismatch(InvalidArgumentException):
     def __init__(self, arg_name: str, arg_type: type, arg_value):
         typestr = f"'{arg_type.__name__}'"
-        msg = f"Argument {arg_name}: expected type {typestr}, got '{arg_value}'"
+        argval = f"'{arg_value}'"
+        msg = f"Argument {arg_name}: expected type {typestr}, got {argval}"
         super().__init__(msg)
 
 
@@ -32,21 +33,22 @@ class UnrecognizedArgument(InvalidArgumentException):
 class ArgumentTemplate:
     def __init__(self,
                  dest: str,
-                 metavar: str = 'VALUE',
-                 type: type = str,
-                 default = None,
-                 help: Optional[str] = None):
-         self.dest = dest
-         self.metavar = metavar
-         self.type = type
-         self.default = default
-         self.help = help
+                 metavar: str = 'VALUE',        # noqa: E251
+                 type: type = str,              # noqa: E251
+                 default = None,                # noqa: E251
+                 help: Optional[str] = None):   # noqa: E251
+        self.dest = dest
+        self.metavar = metavar
+        self.type = type
+        self.default = default
+        self.help = help
 
     def update(self, **kvargs):
         for name, val in kvargs.items():
             # This throws an exception if the attribute doesn't exist
             getattr(self, name)
             setattr(self, name, val)
+
 
 class KeyValueArgParser:
     """

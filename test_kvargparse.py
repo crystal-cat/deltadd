@@ -11,6 +11,7 @@ def testparser():
     parser.add_argument('weight', metavar='kg', type=int)
     return parser
 
+
 def test_generate_args(testparser):
     with pytest.raises(kvargparse.HelpScreenInvoked):
         for _ in testparser._generate_args(['--help']):
@@ -23,6 +24,7 @@ def test_generate_args(testparser):
     test_input = ['a=x', 'b=y', 'meow=nya', 'weight=12']
     result = {k: v for (k, v) in testparser._generate_args(test_input)}
     assert result == {'a': 'x', 'b': 'y', 'meow': 'nya', 'weight': 12}
+
 
 def test_basicargs(testparser):
     defaults = {'a': None, 'b': None, 'meow': 'Meow!', 'weight': None}
@@ -37,6 +39,7 @@ def test_basicargs(testparser):
     results2['b'] = 'foo'
     results2['weight'] = 666
     assert testparser.parse_args(['a=2', 'b=foo', 'weight=666']) == results2
+
 
 def test_failures(testparser):
     with pytest.raises(kvargparse.InvalidArgumentException):
@@ -56,6 +59,7 @@ def test_failures(testparser):
 
     with pytest.raises(kvargparse.MalformedArgument):
         testparser.parse_args(['meow='])
+
 
 def test_help(testparser):
     with pytest.raises(kvargparse.HelpScreenInvoked):
