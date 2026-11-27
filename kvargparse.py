@@ -25,6 +25,11 @@ class ArgumentTypeMismatch(InvalidArgumentException):
         super().__init__(msg)
 
 
+class DuplicateArgumentException(InvalidArgumentException):
+    def __init__(self, arg: str):
+        super().__init__(f'Argument passed multiple times: {arg}')
+
+
 class UnrecognizedArgument(InvalidArgumentException):
     def __init__(self, arg: str):
         super().__init__(f'Unrecognized argument: {arg}')
@@ -98,6 +103,8 @@ class KeyValueArgParser:
         return h + '\n'
 
     def _generate_args(self, args: list[str]) -> Generator[(str, object)]:
+        args_passed = set()
+
         for arg in args:
             if arg == '--help':
                 raise HelpScreenInvoked(help_text=self.help())
@@ -112,6 +119,10 @@ class KeyValueArgParser:
 
             try:
                 arg_match = self.argbank[arg_name]
+                if arg_match.dest in args_passed:
+                    raise DuplicateArgumentException(arg_name)
+
+                args_passed.add(arg_match.dest)
                 yield (arg_match.dest, arg_match.type(arg_val))
 
             except KeyError:

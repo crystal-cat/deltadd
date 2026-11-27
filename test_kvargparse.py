@@ -60,12 +60,18 @@ def test_failures(testparser):
     with pytest.raises(kvargparse.MalformedArgument):
         testparser.parse_args(['meow='])
 
+    with pytest.raises(kvargparse.DuplicateArgumentException):
+        testparser.parse_args(['meow=mew', 'meow=nyaa'])
+
 
 def test_aliases():
     parser = kvargparse.KeyValueArgParser()
     parser.add_argument('fs', 'filesystem')
     assert parser.parse_args(['fs=btrfs']) == {'fs': 'btrfs'}
     assert parser.parse_args(['filesystem=ext4']) == {'fs': 'ext4'}
+
+    with pytest.raises(kvargparse.DuplicateArgumentException):
+        parser.parse_args(['fs=fat32', 'filesystem=hpfs'])
 
 
 def test_help(testparser):
