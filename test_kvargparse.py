@@ -91,6 +91,18 @@ def test_aliases():
         parser.parse_args(['fs=fat32', 'filesystem=hpfs'])
 
 
+def test_types():
+    parser = kvargparse.KeyValueArgParser()
+    parser.add_argument('debug', type=bool)
+    assert parser.parse_args(['debug=True']) == {'debug': True}
+    assert parser.parse_args(['debug=1']) == {'debug': True}
+    assert parser.parse_args(['debug=False']) == {'debug': False}
+    assert parser.parse_args(['debug=0']) == {'debug': False}
+
+    with pytest.raises(kvargparse.ArgumentTypeMismatch):
+        assert parser.parse_args(['debug=meow'])
+
+
 def test_help(testparser):
     with pytest.raises(kvargparse.HelpScreenInvoked):
         testparser.parse_args(['--help'])

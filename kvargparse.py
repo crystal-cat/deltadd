@@ -123,7 +123,18 @@ class KeyValueArgParser:
                     raise DuplicateArgumentException(arg_name)
 
                 args_passed.add(arg_match.dest)
-                yield (arg_match.dest, arg_match.type(arg_val))
+
+                # Special case: boolean arguments
+                if arg_match.type == bool:
+                    if arg_val in {'1', 'true', 'True', 'TRUE'}:
+                        yield (arg_match.dest, True)
+                    elif arg_val in {'0', 'false', 'False', 'FALSE'}:
+                        yield (arg_match.dest, False)
+                    else:
+                        raise ArgumentTypeMismatch(arg_name, bool, arg_val)
+
+                else:
+                    yield (arg_match.dest, arg_match.type(arg_val))
 
             except KeyError:
                 raise UnrecognizedArgument(arg_name)
