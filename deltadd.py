@@ -10,15 +10,46 @@ writing incremental updates to raw images.
 __author__ = 'Krista Karppinen'
 __license__ = 'GPLv3'
 
+import os
 import sys
+
 from kvargparse import (
     KeyValueArgParser, HelpScreenInvoked, InvalidArgumentException)
 
 
 def main(args):
-    """ Main entry point of the app """
-    print('hello world')
-    print(args)
+    dest_mode = 'r+b' if os.path.exists(args['dest_filename']) else 'w+b'
+
+    with open(args['src_filename'], 'rb') as f_src:
+        with open(args['dest_filename'], dest_mode) as f_dest:
+            f_src.seek(args['iseek'])
+            f_dest.seek(args['oseek'])
+            blocks_done = 0
+            blocks_written = 0
+
+            try:
+                while args['count'] is None or blocks_done < args['count']:
+                    src_block = f_src.read(args['bs'])
+                    dest_block = f_dest.read(args['bs'])
+                    if not src_block:
+                        break
+
+                    if src_block != dest_block:
+                        blocks_written += 1
+                        if not args['simulate']:
+                            if dest_block:
+                                f_dest.seek(-len(dest_block), os.SEEK_CUR)
+                            f_dest.write(src_block)
+
+                    blocks_done += 1
+
+            except KeyboardInterrupt:
+                pass
+
+            sys.stderr.write(f'\n{blocks_done} blocks read\n')
+            sys.stderr.write(f'{blocks_written} blocks written\n')
+            sys.stderr.write(
+                f'{blocks_done - blocks_written} blocks unchanged\n')
 
 
 if __name__ == '__main__':
@@ -29,21 +60,25 @@ if __name__ == '__main__':
     )
 
     parser.add_argument(
-        'if', metavar='FILE', help='read from FILE instead of standard input')
+        'if', dest='src_filename', metavar='FILE',
+        help='read from FILE instead of standard input')
     parser.add_argument(
-        'of', metavar='FILE', help='write to FILE instead of standard output')
+        'of', dest='dest_filename', metavar='FILE',
+        help='write to FILE instead of standard output')
     parser.add_argument(
         'bs', metavar='BYTES', type=int, default=512,
         help='read and write up to BYTES bytes at a time (default: 512)')
     parser.add_argument(
-        'count', metavar='N', type=int,
-        help='copy only N input blocks')
+        'count', metavar='N', type=int, help='copy only N input blocks')
     parser.add_argument(
-        'seek', 'oseek', metavar='BYTES', type=int, default=0,
+        'iseek', 'skip', metavar='BYTES', type=int, default=0,
+        help='skip N bs sized input blocks')
+    parser.add_argument(
+        'oseek', 'seek', metavar='BYTES', type=int, default=0,
         help='skip N bs sized output blocks')
     parser.add_argument(
-        'skip', 'iseek', metavar='BYTES', type=int, default=0,
-        help='skip N bs sized input blocks')
+        'simulate', metavar='BOOL', type=bool, default=False,
+        help='Only simulate, do not write anything')
 
     try:
         args = parser.parse_args(sys.argv[1:])
