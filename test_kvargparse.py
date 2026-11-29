@@ -64,6 +64,23 @@ def test_failures(testparser):
         testparser.parse_args(['meow=mew', 'meow=nyaa'])
 
 
+def test_dest():
+    parser = kvargparse.KeyValueArgParser()
+    parser.add_argument('cat', dest='kitty')
+    assert parser.parse_args(['cat=meow']) == {'kitty': 'meow'}
+
+    with pytest.raises(kvargparse.InvalidArgumentException):
+        assert parser.parse_args(['kitty=meow'])
+
+    parser = kvargparse.KeyValueArgParser()
+    parser.add_argument('in', 'input', dest='inputarg')
+    assert parser.parse_args(['in=1234']) == {'inputarg': '1234'}
+    assert parser.parse_args(['input=1234']) == {'inputarg': '1234'}
+
+    with pytest.raises(kvargparse.DuplicateArgumentException):
+        parser.parse_args(['in=1234', 'input=321'])
+
+
 def test_aliases():
     parser = kvargparse.KeyValueArgParser()
     parser.add_argument('fs', 'filesystem')
