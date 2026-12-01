@@ -11,7 +11,9 @@ __author__ = 'Krista Karppinen'
 __license__ = 'GPLv3'
 
 import os
+import datetime
 import sys
+import time
 
 from kvargparse import (
     KeyValueArgParser, HelpScreenInvoked, InvalidArgumentException)
@@ -28,16 +30,21 @@ def main(args):
             blocks_done = 0
             blocks_written = 0
             status_timer = None
+            starttime = time.time()
 
             if args['status'] == 'progress':
                 status_timer = RepeatingEventTimer(2.0)
                 status_timer.start()
 
             def print_status(newline=False):
-                sys.stderr.write(f'\r{blocks_done} blocks read, ')
+                t = datetime.timedelta(seconds=(time.time() - starttime))
+                v = blocks_done / t.total_seconds()
+
+                sys.stderr.write(f'\r{str(t)}, ')
+                sys.stderr.write(f'{blocks_done} blocks read, ')
                 sys.stderr.write(f'{blocks_written} blocks written, ')
                 sys.stderr.write(f'{blocks_done - blocks_written} ')
-                sys.stderr.write('blocks unchanged')
+                sys.stderr.write(f'blocks unchanged, {v:.2f} blocks/s   ')
                 if newline:
                     sys.stderr.write('\n')
 
