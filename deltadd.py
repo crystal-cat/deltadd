@@ -15,6 +15,7 @@ import sys
 
 from kvargparse import (
     KeyValueArgParser, HelpScreenInvoked, InvalidArgumentException)
+from timer import RepeatingEventTimer
 
 
 def main(args):
@@ -26,6 +27,21 @@ def main(args):
             f_dest.seek(args['oseek'])
             blocks_done = 0
             blocks_written = 0
+            status_timer = None
+
+            if args['status'] == 'progress':
+                status_timer = RepeatingEventTimer(2.0)
+                status_timer.start()
+
+            def print_status(newline=False):
+                sys.stderr.write(f'\r{blocks_done} blocks read, ')
+                sys.stderr.write(f'{blocks_written} blocks written, ')
+                sys.stderr.write(f'{blocks_done - blocks_written} ')
+                sys.stderr.write('blocks unchanged')
+                if newline:
+                    sys.stderr.write('\n')
+
+                sys.stderr.flush()
 
             try:
                 while args['count'] is None or blocks_done < args['count']:
@@ -42,14 +58,18 @@ def main(args):
                             f_dest.write(src_block)
 
                     blocks_done += 1
+                    if args['status'] == 'progress' and status_timer.pop():
+                        print_status()
 
             except KeyboardInterrupt:
                 pass
 
-            sys.stderr.write(f'\n{blocks_done} blocks read\n')
-            sys.stderr.write(f'{blocks_written} blocks written\n')
-            sys.stderr.write(
-                f'{blocks_done - blocks_written} blocks unchanged\n')
+            finally:
+                if status_timer is not None:
+                    status_timer.cancel()
+
+            if args['status'] not in {'none', 'noxfer'}:
+                print_status(newline=True)
 
 
 if __name__ == '__main__':
@@ -79,6 +99,12 @@ if __name__ == '__main__':
     parser.add_argument(
         'simulate', metavar='BOOL', type=bool, default=False,
         help='Only simulate, do not write anything')
+    parser.add_argument(
+        'status', metavar='LEVEL', choices=['none', 'noxfer', 'progress'],
+        help='''The LEVEL of information to print to standard error;
+                          \'none\' suppresses everything but error messages,
+                          \'noxfer\' suppresses the final transfer statistics,
+                          \'progress\' shows periodic transfer statistics')''')
 
     try:
         args = parser.parse_args(sys.argv[1:])

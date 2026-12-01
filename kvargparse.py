@@ -1,5 +1,5 @@
 import sys
-from typing import Generator, Optional
+from typing import Collection, Generator, Optional
 
 
 class HelpScreenInvoked(Exception):
@@ -25,6 +25,11 @@ class ArgumentTypeMismatch(InvalidArgumentException):
         super().__init__(msg)
 
 
+class UnrecognizedChoiceException(InvalidArgumentException):
+    def __init__(self, arg_name: str, arg_value):
+        super().__init__(f'Unrecognized choice for {arg_name}: {arg_value}')
+
+
 class DuplicateArgumentException(InvalidArgumentException):
     def __init__(self, arg: str):
         super().__init__(f'Argument passed multiple times: {arg}')
@@ -38,13 +43,15 @@ class UnrecognizedArgument(InvalidArgumentException):
 class ArgumentTemplate:
     def __init__(self,
                  dest: str,
-                 metavar: str = 'VALUE',        # noqa: E251
-                 type: type = str,              # noqa: E251
-                 default = None,                # noqa: E251
-                 help: Optional[str] = None):   # noqa: E251
+                 metavar: str = 'VALUE',                 # noqa: E251
+                 type: type = str,                       # noqa: E251
+                 choices: Optional[Collection] = None,   # noqa: E251
+                 default = None,                         # noqa: E251
+                 help: Optional[str] = None):            # noqa: E251
         self.dest = dest
         self.metavar = metavar
         self.type = type
+        self.choices = choices
         self.default = default
         self.help = help
 
@@ -123,6 +130,10 @@ class KeyValueArgParser:
                     raise DuplicateArgumentException(arg_name)
 
                 args_passed.add(arg_match.dest)
+
+                if arg_match.choices is not None:
+                    if arg_val not in arg_match.choices:
+                        raise UnrecognizedChoiceException(arg_name, arg_val)
 
                 # Special case: boolean arguments
                 if arg_match.type == bool:
