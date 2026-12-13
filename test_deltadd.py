@@ -39,11 +39,11 @@ def get_default_args():
     }
 
 
-def test_write_simple():
+@pytest.mark.parametrize("data_len", [1000, 51, 512, 1, 0])
+def test_write_simple(data_len):
     """
     Test case: src & dest files same length, default parameters
     """
-    data_len = 1000
 
     with RandomBinaryTempFile(data_len) as src:
         with RandomBinaryTempFile(data_len) as dest:
