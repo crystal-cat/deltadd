@@ -20,7 +20,7 @@ from kvargparse import (
 from timer import RepeatingEventTimer
 
 
-def process(f_src, f_dest, args):
+def process(f_src, f_dest, args) -> int:
     f_src.seek(args['iseek'])
     f_dest.seek(args['oseek'])
     blocks_done = 0
@@ -73,6 +73,8 @@ def process(f_src, f_dest, args):
 
     if args['status'] not in {'none', 'noxfer'}:
         print_status(newline=True)
+
+    return blocks_written
 
 
 def main(args):

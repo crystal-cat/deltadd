@@ -119,3 +119,54 @@ def test_seek(iseek, oseek, count, src_len, dest_len):
             assert new_src_data == old_src_data
             assert new_dest_data[oseek:oseek+count] == \
                    old_src_data[iseek:iseek+count]
+
+
+@pytest.mark.parametrize("bs,diff",[(1, 7), (2, 5), (3, 4), (4, 5)])
+def test_redundancy(bs, diff):
+    src_data = b'abcdefghijklmnopqrstuvwxyz'
+    dest_data = b'aBcdEFghIjklmnoPQRstuvwxyz'
+
+    # bs = 1:
+    # a b c d e f g h i j k l m n o p q r s t u v w x y z
+    # a B c d E F g h I j k l m n o P Q R s t u v w x y z
+    # - ! - - ! ! - - ! - - - - - - ! ! ! - - - - - - - - -> 7 blocks / bytes
+
+    # bs = 2:
+    # ab cd ef gh ij kl mn op qr st uv wx yz
+    # aB cd EF gh Ij kl mn oP QR st uv wx yz
+    # !! -- !! -- !! -- -- !! !! -- -- -- -- -> 5 blocks = 10 bytes
+
+    # bs = 3:
+    # abc def ghi jkl mno pqr stu vwx yz-
+    # aBc dEF ghI jkl mno PQR stu vwx yz-
+    # !!! !!! !!! --- --- !!! --- --- --- -> 4 blocks = 12 bytes
+
+    # bs = 4:
+    # abcd efgh ijkl mnop qrst uvwx yz--
+    # aBcd EFgh Ijkl mnoP QRst uvwx yz--
+    # !!!! !!!! !!!! !!!! !!!! ---- ---- -> 5 blocks = 20 bytes
+
+    with TempFileForTesting() as src:
+        with TempFileForTesting() as dest:
+            src.write(src_data)
+            dest.write(dest_data)
+            src.seek(0)
+            dest.seek(0)
+
+            args = get_default_args()
+            args['if'] = src.name
+            args['of'] = dest.name
+
+            args['bs'] = bs
+            blocks_written = deltadd.process(src, dest, args)
+            assert blocks_written == diff
+
+            src.seek(0)
+            dest.seek(0)
+            new_src_data = src.read()
+            new_dest_data = dest.read()
+
+            assert len(new_src_data) == len(src_data)
+            assert len(new_dest_data) == len(dest_data)
+            assert new_src_data == src_data
+            assert new_dest_data == src_data
