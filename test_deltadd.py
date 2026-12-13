@@ -39,24 +39,22 @@ def get_default_args():
     }
 
 
-@pytest.mark.parametrize("data_len", [1000, 51, 512, 1, 0])
-def test_write_simple(data_len):
-    """
-    Test case: src & dest files same length, default parameters
-    """
-
-    with RandomBinaryTempFile(data_len) as src:
-        with RandomBinaryTempFile(data_len) as dest:
+@pytest.mark.parametrize("src_len,dest_len", \
+[(1000, 1000), (50, 51), (512, 512), (1, 1), (0, 0), (100, 50), (60, 100), \
+(0, 600), (700, 0)])
+def test_write(src_len, dest_len):
+    with RandomBinaryTempFile(src_len) as src:
+        with RandomBinaryTempFile(dest_len) as dest:
             args = get_default_args()
             args['if'] = src.name
             args['of'] = dest.name
 
             old_src_data = src.read()
-            assert len(old_src_data) == data_len
+            assert len(old_src_data) == src_len
             src.seek(0)
 
             old_dest_data = dest.read()
-            assert len(old_dest_data) == data_len
+            assert len(old_dest_data) == dest_len
             dest.seek(0)
 
             deltadd.process(src, dest, args)
@@ -66,7 +64,8 @@ def test_write_simple(data_len):
             new_src_data = src.read()
             new_dest_data = dest.read()
 
-            assert len(new_src_data) == data_len
-            assert len(new_dest_data) == data_len
+            assert len(new_src_data) == src_len
+            assert len(new_dest_data) == max(src_len, dest_len)
             assert new_src_data == old_src_data
-            assert new_dest_data == old_src_data
+            assert new_dest_data[:src_len] == old_src_data
+            assert new_dest_data[src_len+1:] == old_dest_data[src_len+1:]
