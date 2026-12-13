@@ -6,7 +6,7 @@ import tempfile
 
 class TempFileForTesting():
     def __init__(self):
-        self.f = tempfile.NamedTemporaryFile()
+        self.f = tempfile.TemporaryFile()
 
         # Expose some interfaces
         self.read = self.f.read
@@ -95,8 +95,6 @@ def test_seek(iseek, oseek, count, src_len, dest_len):
             dest.seek(0)
 
             args = get_default_args()
-            args['if'] = src.name
-            args['of'] = dest.name
             args['iseek'] = iseek
             args['oseek'] = oseek
             args['count'] = count
@@ -154,8 +152,6 @@ def test_redundancy(bs, diff):
             dest.seek(0)
 
             args = get_default_args()
-            args['if'] = src.name
-            args['of'] = dest.name
 
             args['bs'] = bs
             blocks_written = deltadd.process(src, dest, args)
