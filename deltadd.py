@@ -20,63 +20,67 @@ from kvargparse import (
 from timer import RepeatingEventTimer
 
 
+def process(f_src, f_dest, args):
+    f_src.seek(args['iseek'])
+    f_dest.seek(args['oseek'])
+    blocks_done = 0
+    blocks_written = 0
+    status_timer = None
+    starttime = time.time()
+
+    if args['status'] == 'progress':
+        status_timer = RepeatingEventTimer(2.0)
+        status_timer.start()
+
+    def print_status(newline=False):
+        t = datetime.timedelta(seconds=(time.time() - starttime))
+        v = blocks_done / t.total_seconds()
+
+        sys.stderr.write(f'\r{str(t)}, ')
+        sys.stderr.write(f'{blocks_done} blocks read, ')
+        sys.stderr.write(f'{blocks_written} blocks written, ')
+        sys.stderr.write(f'{blocks_done - blocks_written} ')
+        sys.stderr.write(f'blocks unchanged, {v:.2f} blocks/s   ')
+        if newline:
+            sys.stderr.write('\n')
+
+        sys.stderr.flush()
+
+    try:
+        while args['count'] is None or blocks_done < args['count']:
+            src_block = f_src.read(args['bs'])
+            dest_block = f_dest.read(args['bs'])
+            if not src_block:
+                break
+
+            if src_block != dest_block:
+                blocks_written += 1
+                if not args['simulate']:
+                    if dest_block:
+                        f_dest.seek(-len(dest_block), os.SEEK_CUR)
+                    f_dest.write(src_block)
+
+            blocks_done += 1
+            if args['status'] == 'progress' and status_timer.pop():
+                print_status()
+
+    except KeyboardInterrupt:
+        pass
+
+    finally:
+        if status_timer is not None:
+            status_timer.cancel()
+
+    if args['status'] not in {'none', 'noxfer'}:
+        print_status(newline=True)
+
+
 def main(args):
     dest_mode = 'r+b' if os.path.exists(args['dest_filename']) else 'w+b'
 
     with open(args['src_filename'], 'rb') as f_src:
         with open(args['dest_filename'], dest_mode) as f_dest:
-            f_src.seek(args['iseek'])
-            f_dest.seek(args['oseek'])
-            blocks_done = 0
-            blocks_written = 0
-            status_timer = None
-            starttime = time.time()
-
-            if args['status'] == 'progress':
-                status_timer = RepeatingEventTimer(2.0)
-                status_timer.start()
-
-            def print_status(newline=False):
-                t = datetime.timedelta(seconds=(time.time() - starttime))
-                v = blocks_done / t.total_seconds()
-
-                sys.stderr.write(f'\r{str(t)}, ')
-                sys.stderr.write(f'{blocks_done} blocks read, ')
-                sys.stderr.write(f'{blocks_written} blocks written, ')
-                sys.stderr.write(f'{blocks_done - blocks_written} ')
-                sys.stderr.write(f'blocks unchanged, {v:.2f} blocks/s   ')
-                if newline:
-                    sys.stderr.write('\n')
-
-                sys.stderr.flush()
-
-            try:
-                while args['count'] is None or blocks_done < args['count']:
-                    src_block = f_src.read(args['bs'])
-                    dest_block = f_dest.read(args['bs'])
-                    if not src_block:
-                        break
-
-                    if src_block != dest_block:
-                        blocks_written += 1
-                        if not args['simulate']:
-                            if dest_block:
-                                f_dest.seek(-len(dest_block), os.SEEK_CUR)
-                            f_dest.write(src_block)
-
-                    blocks_done += 1
-                    if args['status'] == 'progress' and status_timer.pop():
-                        print_status()
-
-            except KeyboardInterrupt:
-                pass
-
-            finally:
-                if status_timer is not None:
-                    status_timer.cancel()
-
-            if args['status'] not in {'none', 'noxfer'}:
-                print_status(newline=True)
+            process(f_src, f_dest, args)
 
 
 if __name__ == '__main__':
