@@ -119,7 +119,7 @@ def test_seek(iseek, oseek, count, src_len, dest_len):
                    old_src_data[iseek:iseek+count]
 
 
-@pytest.mark.parametrize("bs,diff",[(1, 7), (2, 5), (3, 4), (4, 5)])
+@pytest.mark.parametrize("bs,diff", [(1, 7), (2, 5), (3, 4), (4, 5)])
 def test_redundancy(bs, diff):
     src_data = b'abcdefghijklmnopqrstuvwxyz'
     dest_data = b'aBcdEFghIjklmnoPQRstuvwxyz'

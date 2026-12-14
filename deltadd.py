@@ -10,6 +10,7 @@ writing incremental updates to raw images.
 __author__ = 'Krista Karppinen'
 __license__ = 'GPLv3'
 
+import io
 import os
 import datetime
 import sys
@@ -21,8 +22,24 @@ from timer import RepeatingEventTimer
 
 
 def process(f_src, f_dest, args) -> int:
-    f_src.seek(args['iseek'])
-    f_dest.seek(args['oseek'])
+    try:
+        f_src.seek(args['iseek'])
+    except io.UnsupportedOperation:
+        # If we can't seek input, say stdin, read to skip instead
+        f_src.read(args['iseek'])
+
+    disable_diff = False
+
+    try:
+        f_dest.seek(args['oseek'])
+    except io.UnsupportedOperation as e:
+        # If we can't seek output, say stdout, there's no way we can do diff
+        disable_diff = True
+
+        # Accept a value of 0 for output seek, otherwise reraise
+        if args['oseek'] != 0:
+            raise e
+
     blocks_done = 0
     blocks_written = 0
     status_timer = None
@@ -49,16 +66,22 @@ def process(f_src, f_dest, args) -> int:
     try:
         while args['count'] is None or blocks_done < args['count']:
             src_block = f_src.read(args['bs'])
-            dest_block = f_dest.read(args['bs'])
             if not src_block:
                 break
 
-            if src_block != dest_block:
-                blocks_written += 1
+            if disable_diff:
                 if not args['simulate']:
-                    if dest_block:
-                        f_dest.seek(-len(dest_block), os.SEEK_CUR)
                     f_dest.write(src_block)
+                blocks_written += 1
+            else:
+                dest_block = f_dest.read(args['bs'])
+
+                if src_block != dest_block:
+                    if not args['simulate']:
+                        if dest_block:
+                            f_dest.seek(-len(dest_block), os.SEEK_CUR)
+                        f_dest.write(src_block)
+                    blocks_written += 1
 
             blocks_done += 1
             if args['status'] == 'progress' and status_timer.pop():
@@ -77,11 +100,17 @@ def process(f_src, f_dest, args) -> int:
     return blocks_written
 
 
-def main(args):
-    dest_mode = 'r+b' if os.path.exists(args['dest_filename']) else 'w+b'
+def open_or(path, mode, default=None):
+    return default if path is None else open(path, mode)
 
-    with open(args['src_filename'], 'rb') as f_src:
-        with open(args['dest_filename'], dest_mode) as f_dest:
+
+def main(args):
+    open_existing = args['of'] is not None and os.path.exists(args['of'])
+    dest_mode = 'r+b' if open_existing else 'w+b'
+    b_stdout = sys.stdout.buffer
+
+    with open_or(args['if'], 'rb', default=sys.stdin.buffer) as f_src:
+        with open_or(args['of'], dest_mode, default=b_stdout) as f_dest:
             process(f_src, f_dest, args)
 
 
@@ -93,11 +122,13 @@ if __name__ == '__main__':
     )
 
     parser.add_argument(
-        'if', dest='src_filename', metavar='FILE',
+        'if', metavar='FILE',
         help='read from FILE instead of standard input')
     parser.add_argument(
-        'of', dest='dest_filename', metavar='FILE',
-        help='write to FILE instead of standard output')
+        'of', metavar='FILE',
+        help='write to FILE instead of standard output. Beware: using ' +
+             'standard output, which can\'t be seeked, disables the diff ' +
+             'function!')
     parser.add_argument(
         'bs', metavar='BYTES', type=int, default=512,
         help='read and write up to BYTES bytes at a time (default: 512)')
