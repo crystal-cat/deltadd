@@ -159,12 +159,7 @@ class CursesView(StatusView):
             starttime=self.data.starttime
         )
 
-    def draw(self):
-        (t, v) = self.data.get_t_and_v()
-        self.footer.addstr(
-            0, 1, f'{str(t)}: writing data at {v} blocks / s               ')
-        self.footer.refresh()
-
+    def draw_blockmap(self):
         for i, cell in enumerate(self.data.blockmap):
             if cell:
                 # This block has been written
@@ -179,8 +174,19 @@ class CursesView(StatusView):
 
         self.blockmap.refresh()
 
+    def draw(self):
+        (t, v) = self.data.get_t_and_v()
+        self.footer.addstr(
+            0, 1, f'{str(t)}: writing data at {v} blocks / s               ')
+        self.footer.refresh()
+
+        self.draw_blockmap()
+
     def pre_finish(self):
+        self.draw_blockmap()
+
         (t, _) = self.data.get_t_and_v()
+        self.footer.erase()
         self.footer.addstr(
             0, 1, f'Operation finished in {str(t)}. Press any key to exit.')
         self.footer.refresh()
