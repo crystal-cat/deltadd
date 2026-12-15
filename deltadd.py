@@ -68,7 +68,7 @@ def process(f_src, f_dest, args) -> int:
             if disable_diff:
                 if not args['simulate']:
                     f_dest.write(src_block)
-                status_view.data.blocks_written += 1
+                status_view.data.record_write()
             else:
                 dest_block = f_dest.read(args['bs'])
 
@@ -77,11 +77,14 @@ def process(f_src, f_dest, args) -> int:
                         if dest_block:
                             f_dest.seek(-len(dest_block), os.SEEK_CUR)
                         f_dest.write(src_block)
-                    status_view.data.blocks_written += 1
+                    status_view.data.record_write()
+                else:
+                    status_view.data.record_skip()
 
-            status_view.data.blocks_done += 1
-            if args['status'] == 'progress' and status_timer.pop():
+            if status_timer is not None and status_timer.pop():
                 status_view.draw()
+
+        status_view.pre_finish()
 
     except KeyboardInterrupt:
         pass
@@ -90,9 +93,9 @@ def process(f_src, f_dest, args) -> int:
         if status_timer is not None:
             status_timer.cancel()
 
-    if args['status'] not in {'none', 'noxfer'}:
-        sys.stdout.flush()
-        status_view.finish()
+        if args['status'] not in {'none', 'noxfer'}:
+            sys.stdout.flush()
+            status_view.finish()
 
     return status_view.data.blocks_written
 
@@ -147,7 +150,9 @@ if __name__ == '__main__':
                           \'none\' suppresses everything but error messages,
                           \'noxfer\' suppresses the final transfer statistics,
                           \'xfer\' shows final transfer statistics (default),
-                          \'progress\' shows periodic transfer statistics''')
+                          \'progress\' shows periodic transfer statistics,
+                          \'curses\' shows a detailed block map using ncurses
+             ''')
 
     try:
         args = parser.parse_args(sys.argv[1:])
