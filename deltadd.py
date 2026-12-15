@@ -12,12 +12,13 @@ __license__ = 'GPLv3'
 
 import io
 import os
-import datetime
+import math
 import sys
 import time
 
 from kvargparse import (
     KeyValueArgParser, HelpScreenInvoked, InvalidArgumentException)
+from status import StatusData, StatusView
 from timer import RepeatingEventTimer
 
 
@@ -40,31 +41,26 @@ def process(f_src, f_dest, args) -> int:
         if args['oseek'] != 0:
             raise e
 
-    blocks_done = 0
-    blocks_written = 0
-    status_timer = None
-    starttime = time.time()
+    block_count = args['count']
+    if block_count is None:
+        src_bytecount = os.fstat(f_src.fileno()).st_size
+        if src_bytecount > 0:
+            block_count = math.ceil(src_bytecount / args['bs'])
 
-    if args['status'] == 'progress':
+    status_view = StatusView.create_view(
+        args['status'],
+        data=StatusData(starttime=time.time(), block_count=block_count)
+    )
+
+    status_timer = None
+    if args['status'] not in {'none', 'noxfer'}:
         status_timer = RepeatingEventTimer(2.0)
         status_timer.start()
 
-    def print_status(newline=False):
-        t = datetime.timedelta(seconds=(time.time() - starttime))
-        v = blocks_done / t.total_seconds()
-
-        sys.stderr.write(f'\r{str(t)}, ')
-        sys.stderr.write(f'{blocks_done} blocks read, ')
-        sys.stderr.write(f'{blocks_written} blocks written, ')
-        sys.stderr.write(f'{blocks_done - blocks_written} ')
-        sys.stderr.write(f'blocks unchanged, {v:.2f} blocks/s   ')
-        if newline:
-            sys.stderr.write('\n')
-
-        sys.stderr.flush()
-
     try:
-        while args['count'] is None or blocks_done < args['count']:
+        while block_count is None or \
+              status_view.data.blocks_done < block_count:
+
             src_block = f_src.read(args['bs'])
             if not src_block:
                 break
@@ -72,7 +68,7 @@ def process(f_src, f_dest, args) -> int:
             if disable_diff:
                 if not args['simulate']:
                     f_dest.write(src_block)
-                blocks_written += 1
+                status_view.data.blocks_written += 1
             else:
                 dest_block = f_dest.read(args['bs'])
 
@@ -81,11 +77,11 @@ def process(f_src, f_dest, args) -> int:
                         if dest_block:
                             f_dest.seek(-len(dest_block), os.SEEK_CUR)
                         f_dest.write(src_block)
-                    blocks_written += 1
+                    status_view.data.blocks_written += 1
 
-            blocks_done += 1
+            status_view.data.blocks_done += 1
             if args['status'] == 'progress' and status_timer.pop():
-                print_status()
+                status_view.draw()
 
     except KeyboardInterrupt:
         pass
@@ -95,9 +91,10 @@ def process(f_src, f_dest, args) -> int:
             status_timer.cancel()
 
     if args['status'] not in {'none', 'noxfer'}:
-        print_status(newline=True)
+        sys.stdout.flush()
+        status_view.finish()
 
-    return blocks_written
+    return status_view.data.blocks_written
 
 
 def open_or(path, mode, default=None):
@@ -144,11 +141,13 @@ if __name__ == '__main__':
         'simulate', metavar='BOOL', type=bool, default=False,
         help='Only simulate, do not write anything')
     parser.add_argument(
-        'status', metavar='LEVEL', choices=['none', 'noxfer', 'progress'],
+        'status', metavar='LEVEL', default='xfer',
+        choices=['none', 'noxfer', 'xfer', 'progress', 'curses'],
         help='''The LEVEL of information to print to standard error;
                           \'none\' suppresses everything but error messages,
                           \'noxfer\' suppresses the final transfer statistics,
-                          \'progress\' shows periodic transfer statistics')''')
+                          \'xfer\' shows final transfer statistics (default),
+                          \'progress\' shows periodic transfer statistics''')
 
     try:
         args = parser.parse_args(sys.argv[1:])

@@ -12,7 +12,7 @@ class TempFileForTesting():
         self.read = self.f.read
         self.write = self.f.write
         self.seek = self.f.seek
-        self.name = self.f.name
+        self.fileno = self.f.fileno
 
     def __del__(self):
         self.f.close()
@@ -38,7 +38,7 @@ class TempFileForTesting():
 def get_default_args():
     return {
         'iseek': 0, 'oseek': 0, 'count': None, 'bs': 512,
-        'simulate': False, 'status': None
+        'simulate': False, 'status': 'none'
     }
 
 
@@ -56,8 +56,6 @@ def test_write(src_len, dest_len):
             dest.seek(0)
 
             args = get_default_args()
-            args['if'] = src.name
-            args['of'] = dest.name
 
             old_src_data = src.read()
             assert len(old_src_data) == src_len
